@@ -36,10 +36,21 @@ class ImgbbService {
       final bytes = await file.readAsBytes();
       if (bytes.isEmpty) return null;
 
+      // Multipart sends the raw bytes (no base64 / url-encoding bloat).
       final uri = Uri.parse('$_uploadEndpoint?key=$_apiKey');
-      final response = await http
-          .post(uri, body: <String, String>{'image': base64Encode(bytes)})
-          .timeout(const Duration(seconds: 60));
+      final request = http.MultipartRequest('POST', uri)
+        ..files.add(
+          http.MultipartFile.fromBytes(
+            'image',
+            bytes,
+            filename: file.uri.pathSegments.isEmpty
+                ? 'photo.png'
+                : file.uri.pathSegments.last,
+          ),
+        );
+      final streamed =
+          await request.send().timeout(const Duration(seconds: 90));
+      final response = await http.Response.fromStream(streamed);
 
       if (response.statusCode != 200) return null;
 

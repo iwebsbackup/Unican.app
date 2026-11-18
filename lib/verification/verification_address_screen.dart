@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import '../models/assigned_address.dart';
 import '../models/verification_case.dart';
 import '../services/verification_store.dart';
-import 'verification_widgets.dart';
+import '../business_visit/business_ui.dart';
+import '../widgets/auto_advance.dart';
 import 'verification_media_screen.dart';
 import 'verification_neighbor_screen.dart';
 import 'verification_not_confirmed_screen.dart';
@@ -29,6 +30,18 @@ class _VerificationAddressScreenState
   String? _tracedChoice;
   int _resumeStep = 1;
 
+  late final AutoAdvance _auto = AutoAdvance(
+    this,
+    isReady: () => _tracedChoice != null,
+    onReady: _next,
+  );
+
+  @override
+  void dispose() {
+    _auto.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -44,7 +57,7 @@ class _VerificationAddressScreenState
       );
       _tracedChoice = _case.traced == null
           ? null
-          : (_case.traced! ? 'Traced' : 'Untraced');
+          : (_case.traced! ? 'Yes' : 'No');
       _resumeStep = (draft['step'] as num?)?.toInt() ?? 1;
     } else {
       _case = VerificationCase(
@@ -76,41 +89,44 @@ class _VerificationAddressScreenState
 
   void _resume() {
     if (!mounted) return;
-    final Widget screen;
-    switch (_resumeStep) {
-      case 2:
-        screen = VerificationMediaScreen(verificationCase: _case);
-        break;
-      case 3:
-        screen = VerificationNeighborScreen(verificationCase: _case);
-        break;
-      case 4:
-        screen = VerificationConfirmedScreen(verificationCase: _case);
-        break;
-      case 5:
-        screen = VerificationResidingScreen(verificationCase: _case);
-        break;
-      case 6:
-        screen = VerificationNotConfirmedScreen(verificationCase: _case);
-        break;
-      case 7:
-        screen = VerificationUntracedScreen(verificationCase: _case);
-        break;
-      default:
-        return;
-    }
-    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+    final c = _case;
+    final media = VerificationMediaScreen(verificationCase: c);
+    final neighbor = VerificationNeighborScreen(verificationCase: c);
+    final residing = VerificationResidingScreen(verificationCase: c);
+    // Rebuild the screens in the order they were opened, so Back goes to the
+    // screen opened just before.
+    final List<Widget> chain = switch (_resumeStep) {
+      2 => [media],
+      3 => [media, neighbor],
+      4 => [
+          media,
+          neighbor,
+          if (c.neighborConfirmed != true) residing,
+          VerificationConfirmedScreen(verificationCase: c),
+        ],
+      5 => [media, neighbor, residing],
+      6 => [
+          media,
+          neighbor,
+          residing,
+          VerificationNotConfirmedScreen(verificationCase: c),
+        ],
+      7 => [media, VerificationUntracedScreen(verificationCase: c)],
+      _ => const <Widget>[],
+    };
+    if (chain.isEmpty) return;
+    pushRouteChain(context, chain);
   }
 
   void _next() {
     if (_tracedChoice == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Select Traced or Untraced first')),
+        const SnackBar(content: Text('Select Yes or No first')),
       );
       return;
     }
 
-    _case.traced = _tracedChoice == 'Traced';
+    _case.traced = _tracedChoice == 'Yes';
     VerificationStore.instance.saveDraft(_case, 2);
 
     Navigator.push(
@@ -125,188 +141,42 @@ class _VerificationAddressScreenState
   Widget build(BuildContext context) {
     final assigned = widget.assignedAddress;
 
-    return VStepScaffold(
+    return BusinessScaffold(
       title: 'Residence Verification',
-      onNext: _next,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _ApplicantCard(assigned: assigned),
-          const SizedBox(height: 16),
-          _AddressCard(
-            address: _case.address,
-            phone: assigned.phone,
+          BusinessInfoCard(
+            icon: Icons.person_outline_rounded,
+            title: assigned.applicantName.isEmpty
+                ? assigned.caseId
+                : assigned.applicantName,
+            lines: [
+              if (assigned.caseId.isNotEmpty &&
+                  assigned.applicantName.isNotEmpty)
+                (Icons.tag_rounded, 'Case ID: ${assigned.caseId}'),
+              if (assigned.clientName.isNotEmpty)
+                (Icons.business_center_rounded, assigned.clientName),
+              if (assigned.phone.isNotEmpty)
+                (Icons.call_rounded, assigned.phone),
+              if (_case.address.isNotEmpty)
+                (Icons.location_on_rounded, _case.address),
+            ],
           ),
-          const SizedBox(height: 20),
-          VOptionGroup(
-            label: 'Was the address traced?',
-            options: const ['Traced', 'Untraced'],
-            value: _tracedChoice,
-            onChanged: (v) {
-              setState(() => _tracedChoice = v);
-              // Traced → jump to next step automatically.
-              if (v == 'Traced') _next();
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ApplicantCard extends StatelessWidget {
-  final AssignedAddress assigned;
-
-  const _ApplicantCard({required this.assigned});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    if (assigned.applicantName.isEmpty &&
-        assigned.caseId.isEmpty &&
-        assigned.clientName.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface.withValues(alpha: 0.7),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              Icons.person_outline_rounded,
-              color: theme.colorScheme.primary,
-              size: 24,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (assigned.applicantName.isNotEmpty)
-                  Text(
-                    assigned.applicantName,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
-                  ),
-                if (assigned.caseId.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    assigned.caseId,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                ],
-                if (assigned.clientName.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    assigned.clientName,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onPrimaryContainer
-                          .withValues(alpha: 0.75),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AddressCard extends StatelessWidget {
-  final String address;
-  final String phone;
-
-  const _AddressCard({
-    required this.address,
-    required this.phone,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+          BusinessSection(
+            title: 'Address Traced?',
+            icon: Icons.pin_drop_rounded,
             children: [
-              Icon(
-                Icons.location_on_outlined,
-                size: 20,
-                color: theme.colorScheme.primary,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'Given Address',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+              BusinessChoiceGroup(
+                choices: BusinessChoiceGroup.yesNo,
+                value: _tracedChoice,
+                onChanged: (v) {
+                  setState(() => _tracedChoice = v);
+                  _auto.poke();
+                },
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Text(
-            address,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              height: 1.4,
-              color: theme.colorScheme.onSurface,
-            ),
-          ),
-          if (phone.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Divider(
-              height: 1,
-              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Icon(
-                  Icons.phone_outlined,
-                  size: 18,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  phone,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ],
         ],
       ),
     );

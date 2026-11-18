@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../models/assigned_address.dart';
 import '../screens/notifications_screen.dart';
-import '../verification/verification_address_screen.dart';
+import '../verification/verification_router.dart';
 import 'database_service.dart';
 
 /// Resolves an FCM notification tap (foreground, background or terminated)
@@ -118,7 +118,7 @@ class NotificationRouter {
     if (!navigator.mounted) return;
     navigator.push(
       MaterialPageRoute(
-        builder: (_) => VerificationAddressScreen(assignedAddress: assigned!),
+        builder: (_) => buildVerificationFlow(assigned!),
       ),
     );
   }

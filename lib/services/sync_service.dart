@@ -28,6 +28,9 @@ class SyncService {
   /// with whatever URLs we already have.
   static const int _maxPhotoAttempts = 8;
 
+  /// Photos uploaded at the same time.
+  static const int _uploadParallel = 3;
+
   /// Number of verifications whose metadata has not reached Firebase yet.
   ///
   /// Photo uploads that are still retrying in the background are deliberately
@@ -98,7 +101,50 @@ class SyncService {
     });
     _refreshPendingCount();
 
-    await syncNow();
+    // Submitting only needs the metadata in Firebase. Photos upload in the
+    // background so "Done" never waits on them (they keep retrying until all
+    // are hosted, also after an app restart).
+    if (!online.value) await _refreshConnectivity();
+    if (online.value) {
+      final record = _local.getPending(key);
+      if (record != null) {
+        await _pushMetadata(key, uid, value, record).timeout(
+          const Duration(seconds: 10),
+          onTimeout: () => false,
+        );
+      }
+    }
+    unawaited(syncNow());
+  }
+
+  /// Step 1 of a sync: write the verification itself to Firebase. Returns
+  /// true when it is stored (or already was).
+  Future<bool> _pushMetadata(
+    String key,
+    String uid,
+    VerificationCase value,
+    Map<String, dynamic> record,
+  ) async {
+    if (record['metadataSynced'] == true) return true;
+    try {
+      await _db.saveCompletedCase(uid, value);
+      if (value.firebaseKey.isNotEmpty) {
+        await _db.updateAddressStatus(value.firebaseKey, 'Completed');
+      }
+      record['metadataSynced'] = true;
+      record['attempts'] = 0;
+      record['lastError'] = '';
+      record['updatedAt'] = DateTime.now().toIso8601String();
+      await _local.putPending(key, record);
+      _refreshPendingCount();
+      return true;
+    } catch (e) {
+      record['attempts'] = ((record['attempts'] as num?)?.toInt() ?? 0) + 1;
+      record['lastError'] = e.toString();
+      record['updatedAt'] = DateTime.now().toIso8601String();
+      await _local.putPending(key, record);
+      return false; // retry when connectivity is available again
+    }
   }
 
   /// Flush every queued verification to Firebase. Safe to call repeatedly;
@@ -172,26 +218,7 @@ class SyncService {
     //    This is what makes the record "submitted", so it must never wait on a
     //    photo upload. When this succeeds the verification is safely stored and
     //    the "pending sync" indicator clears even if photos still retry.
-    if (record['metadataSynced'] != true) {
-      try {
-        await _db.saveCompletedCase(uid, value);
-        if (value.firebaseKey.isNotEmpty) {
-          await _db.updateAddressStatus(value.firebaseKey, 'Completed');
-        }
-        record['metadataSynced'] = true;
-        record['attempts'] = 0;
-        record['lastError'] = '';
-        record['updatedAt'] = DateTime.now().toIso8601String();
-        await _local.putPending(key, record);
-        _refreshPendingCount();
-      } catch (e) {
-        record['attempts'] = ((record['attempts'] as num?)?.toInt() ?? 0) + 1;
-        record['lastError'] = e.toString();
-        record['updatedAt'] = DateTime.now().toIso8601String();
-        await _local.putPending(key, record);
-        return; // retry when connectivity is available again
-      }
-    }
+    if (!await _pushMetadata(key, uid, value, record)) return;
 
     // 2) Upload any photos that are not hosted yet. Best-effort: a failed
     //    upload is retried in the background and never un-syncs the record.
@@ -214,23 +241,42 @@ class SyncService {
           final urls = List<String>.from(value.photoUrls);
           var uploaded = already;
 
-          for (var i = already; i < value.photoPaths.length; i++) {
-            final path = value.photoPaths[i];
-            // A cached capture may have been cleared by the OS while offline.
-            // Skip the missing file and keep the metadata moving instead of
-            // blocking the whole record forever.
-            if (!await File(path).exists()) {
-              uploaded = i + 1;
-              continue;
-            }
-            final url = await _imgbb.upload(path);
+          // Upload a few photos at a time instead of one by one. Result per
+          // photo: hosted url, '' (file gone, skip) or null (failed).
+          final total = value.photoPaths.length;
+          final results = List<String?>.filled(total, null);
+          for (var start = already; start < total; start += _uploadParallel) {
+            final end =
+                start + _uploadParallel < total ? start + _uploadParallel : total;
+            await Future.wait([
+              for (var i = start; i < end; i++)
+                () async {
+                  final path = value.photoPaths[i];
+                  // A cached capture may have been cleared by the OS while
+                  // offline. Skip the missing file instead of blocking the
+                  // whole record forever.
+                  if (!await File(path).exists()) {
+                    results[i] = '';
+                    return;
+                  }
+                  results[i] = await _imgbb.upload(path);
+                }(),
+            ]);
+          }
+
+          // Keep photos in order: stop at the first failed one; the rest are
+          // retried later.
+          for (var i = already; i < total; i++) {
+            final url = results[i];
             if (url == null) {
               photosPending = true;
               break;
             }
-            urls.add(url);
+            if (url.isNotEmpty) {
+              urls.add(url);
+              uploadedNew = true;
+            }
             uploaded = i + 1;
-            uploadedNew = true;
           }
 
           value.photoUrls

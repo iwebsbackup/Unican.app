@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/verification_case.dart';
 import '../services/verification_store.dart';
 import 'verification_widgets.dart';
+import '../widgets/auto_advance.dart';
 import 'verification_final_screen.dart';
 
 class VerificationNotConfirmedScreen extends StatefulWidget {
@@ -62,6 +63,22 @@ class _VerificationNotConfirmedScreenState
   final _localityOtherCtrl = TextEditingController();
   final _commentsCtrl = TextEditingController();
 
+  late final AutoAdvance _auto = AutoAdvance(
+    this,
+    isReady: _isComplete,
+    onReady: _next,
+  );
+
+  bool _isComplete() =>
+      _metPersonCtrl.text.trim().isNotEmpty &&
+      _landAreaCtrl.text.trim().isNotEmpty &&
+      _commentsCtrl.text.trim().isNotEmpty &&
+      isFilled(_resolved(_whoIsThat, _whoOtherCtrl)) &&
+      isFilled(_resolved(_residenceConfirmation, _residenceOtherCtrl)) &&
+      isFilled(_resolved(_totalFloors, _floorsOtherCtrl)) &&
+      isFilled(_resolved(_addressFloor, _addressFloorOtherCtrl)) &&
+      isFilled(_resolved(_locality, _localityOtherCtrl));
+
   @override
   void initState() {
     super.initState();
@@ -86,6 +103,15 @@ class _VerificationNotConfirmedScreenState
     _landAreaCtrl.text = c.landAreaB2;
     _locality = _matchOrOther(c.localityB2, _localityOptions, _localityOtherCtrl);
     _commentsCtrl.text = c.commentsB2;
+
+    _auto.watch(_metPersonCtrl);
+    _auto.watch(_whoOtherCtrl);
+    _auto.watch(_residenceOtherCtrl);
+    _auto.watch(_floorsOtherCtrl);
+    _auto.watch(_addressFloorOtherCtrl);
+    _auto.watch(_landAreaCtrl);
+    _auto.watch(_localityOtherCtrl);
+    _auto.watch(_commentsCtrl);
   }
 
   String? _matchOrOther(
@@ -111,6 +137,12 @@ class _VerificationNotConfirmedScreenState
   }
 
   void _next() {
+    if (!_isComplete()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Fill all fields')),
+      );
+      return;
+    }
     final c = widget.verificationCase;
     c.metPersonName = _metPersonCtrl.text;
     c.whoIsThat = _resolved(_whoIsThat, _whoOtherCtrl);
@@ -135,6 +167,7 @@ class _VerificationNotConfirmedScreenState
 
   @override
   void dispose() {
+    _auto.dispose();
     _metPersonCtrl.dispose();
     _whoOtherCtrl.dispose();
     _residenceOtherCtrl.dispose();
@@ -150,8 +183,6 @@ class _VerificationNotConfirmedScreenState
   Widget build(BuildContext context) {
     return VStepScaffold(
       title: 'Additional Details',
-      nextLabel: 'Finish',
-      onNext: _next,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -160,7 +191,10 @@ class _VerificationNotConfirmedScreenState
             label: 'Who is That',
             options: _whoOptions,
             value: _whoIsThat,
-            onChanged: (v) => setState(() => _whoIsThat = v),
+            onChanged: (v) {
+              setState(() => _whoIsThat = v);
+              _auto.poke();
+            },
           ),
           if (_isOther(_whoIsThat))
             VLabeledField(label: 'Please specify', controller: _whoOtherCtrl),
@@ -168,7 +202,10 @@ class _VerificationNotConfirmedScreenState
             label: 'Applicant Residence Confirmation',
             options: _residenceOptions,
             value: _residenceConfirmation,
-            onChanged: (v) => setState(() => _residenceConfirmation = v),
+            onChanged: (v) {
+              setState(() => _residenceConfirmation = v);
+              _auto.poke();
+            },
           ),
           if (_isOther(_residenceConfirmation))
             VLabeledField(
@@ -179,7 +216,10 @@ class _VerificationNotConfirmedScreenState
             label: 'Total Floors',
             options: _floorOptions,
             value: _totalFloors,
-            onChanged: (v) => setState(() => _totalFloors = v),
+            onChanged: (v) {
+              setState(() => _totalFloors = v);
+              _auto.poke();
+            },
           ),
           if (_isOther(_totalFloors))
             VLabeledField(label: 'Please specify', controller: _floorsOtherCtrl),
@@ -187,7 +227,10 @@ class _VerificationNotConfirmedScreenState
             label: 'Address Exists on Which Floor',
             options: _addressFloorOptions,
             value: _addressFloor,
-            onChanged: (v) => setState(() => _addressFloor = v),
+            onChanged: (v) {
+              setState(() => _addressFloor = v);
+              _auto.poke();
+            },
           ),
           if (_isOther(_addressFloor))
             VLabeledField(
@@ -199,7 +242,10 @@ class _VerificationNotConfirmedScreenState
             label: 'Locality of Address',
             options: _localityOptions,
             value: _locality,
-            onChanged: (v) => setState(() => _locality = v),
+            onChanged: (v) {
+              setState(() => _locality = v);
+              _auto.poke();
+            },
           ),
           if (_isOther(_locality))
             VLabeledField(

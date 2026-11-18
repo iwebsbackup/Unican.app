@@ -4,10 +4,8 @@ import '../services/app_settings.dart';
 import '../services/auth_service.dart';
 import '../services/verification_store.dart';
 import 'about_screen.dart';
-import 'change_password_screen.dart';
 import 'notification_settings_screen.dart';
 import 'privacy_policy_screen.dart';
-import 'profile_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -25,15 +23,7 @@ class SettingsScreen extends StatelessWidget {
           Material(
             color: theme.colorScheme.surfaceContainerHigh,
             borderRadius: BorderRadius.circular(20),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ProfileScreen()),
-                );
-              },
-              child: Padding(
+            child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Row(
                   children: [
@@ -86,40 +76,11 @@ class SettingsScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      color: theme.colorScheme.outline,
-                    ),
                   ],
                 ),
               ),
-            ),
           ),
           const SizedBox(height: 28),
-
-          _SectionLabel(text: 'Account', theme: theme),
-          _SettingsTile(
-            icon: Icons.person_outline_rounded,
-            label: 'Edit profile',
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ProfileScreen()),
-              );
-            },
-          ),
-          const SizedBox(height: 10),
-          _SettingsTile(
-            icon: Icons.lock_outline_rounded,
-            label: 'Change password',
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ChangePasswordScreen()),
-              );
-            },
-          ),
-          const SizedBox(height: 20),
 
           _SectionLabel(text: 'Preferences', theme: theme),
           _SettingsTile(

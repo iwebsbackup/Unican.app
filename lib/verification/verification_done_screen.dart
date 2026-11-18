@@ -5,7 +5,7 @@ import '../models/assigned_address.dart';
 import '../models/verification_case.dart';
 import '../services/database_service.dart';
 import '../theme/app_theme.dart';
-import 'verification_address_screen.dart';
+import 'verification_router.dart';
 
 /// Shown right after a verification is completed. Offers "Start Next" when
 /// another address is still assigned, otherwise sends the staff member home.
@@ -58,7 +58,7 @@ class _VerificationDoneScreenState extends State<VerificationDoneScreen> {
     if (next == null) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
-        builder: (_) => VerificationAddressScreen(assignedAddress: next),
+        builder: (_) => buildVerificationFlow(next),
       ),
     );
   }

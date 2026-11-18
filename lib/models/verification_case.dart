@@ -19,6 +19,34 @@ class VerificationCase {
   final List<String> photoUrls = [];
   final List<GeoPhotoGroup> geoGroups = [];
 
+  /// 'business' for Business Visit cases, '' (residence) otherwise.
+  String visitType = '';
+
+  // ---- Business Visit: traced branch ----
+  bool? bvCompanyExists; // true = company exists, false = not exists
+  bool? bvEntryAllowed; // only when company exists
+  String bvColleague1 = ''; // name & designation
+  String bvColleague2 = '';
+  String bvColleagueDetails = ''; // Confirmed / Not confirmed / other
+  String bvMetNeighbours = '';
+  String bvCompanyConfirmation = '';
+  String bvCurrentCompany = '';
+  String bvTotalFloor = '';
+  String bvPremisesFloor = '';
+  String bvLandArea = '';
+  String bvLocality = '';
+  String bvComments = '';
+  String bvMetPerson = '';
+  String bvMetDesignation = '';
+  String bvApplicantDesignation = '';
+  String bvTenure = '';
+  String bvIdCard = '';
+  String bvTotalEmployee = '';
+  String bvSeenEmployee = '';
+  String bvNatureOfBusiness = '';
+  String bvSetupActivity = '';
+  String bvNameBoardSeen = '';
+
   bool? traced; // true = Traced, false = Untraced
 
   // ---- Branch A: Untraced ----
@@ -104,6 +132,32 @@ class VerificationCase {
       }
     }
     c.syncGeoFields();
+    c.visitType = _asString(map['visitType']);
+    c.bvCompanyExists =
+        map['bvCompanyExists'] is bool ? map['bvCompanyExists'] as bool : null;
+    c.bvEntryAllowed =
+        map['bvEntryAllowed'] is bool ? map['bvEntryAllowed'] as bool : null;
+    c.bvColleague1 = _asString(map['bvColleague1']);
+    c.bvColleague2 = _asString(map['bvColleague2']);
+    c.bvColleagueDetails = _asString(map['bvColleagueDetails']);
+    c.bvMetNeighbours = _asString(map['bvMetNeighbours']);
+    c.bvCompanyConfirmation = _asString(map['bvCompanyConfirmation']);
+    c.bvCurrentCompany = _asString(map['bvCurrentCompany']);
+    c.bvTotalFloor = _asString(map['bvTotalFloor']);
+    c.bvPremisesFloor = _asString(map['bvPremisesFloor']);
+    c.bvLandArea = _asString(map['bvLandArea']);
+    c.bvLocality = _asString(map['bvLocality']);
+    c.bvComments = _asString(map['bvComments']);
+    c.bvMetPerson = _asString(map['bvMetPerson']);
+    c.bvMetDesignation = _asString(map['bvMetDesignation']);
+    c.bvApplicantDesignation = _asString(map['bvApplicantDesignation']);
+    c.bvTenure = _asString(map['bvTenure']);
+    c.bvIdCard = _asString(map['bvIdCard']);
+    c.bvTotalEmployee = _asString(map['bvTotalEmployee']);
+    c.bvSeenEmployee = _asString(map['bvSeenEmployee']);
+    c.bvNatureOfBusiness = _asString(map['bvNatureOfBusiness']);
+    c.bvSetupActivity = _asString(map['bvSetupActivity']);
+    c.bvNameBoardSeen = _asString(map['bvNameBoardSeen']);
     c.traced = map['traced'] is bool ? map['traced'] as bool : null;
     c.reasonOfUntraced = _asString(map['reasonOfUntraced']);
     c.requireToTrace = _asString(map['requireToTrace']);
@@ -161,6 +215,30 @@ class VerificationCase {
       'photoPaths': photoPaths,
       'photoUrls': photoUrls,
       'geoGroups': geoGroups.map((g) => g.toMap()).toList(),
+      'visitType': visitType,
+      'bvCompanyExists': bvCompanyExists,
+      'bvEntryAllowed': bvEntryAllowed,
+      'bvColleague1': bvColleague1,
+      'bvColleague2': bvColleague2,
+      'bvColleagueDetails': bvColleagueDetails,
+      'bvMetNeighbours': bvMetNeighbours,
+      'bvCompanyConfirmation': bvCompanyConfirmation,
+      'bvCurrentCompany': bvCurrentCompany,
+      'bvTotalFloor': bvTotalFloor,
+      'bvPremisesFloor': bvPremisesFloor,
+      'bvLandArea': bvLandArea,
+      'bvLocality': bvLocality,
+      'bvComments': bvComments,
+      'bvMetPerson': bvMetPerson,
+      'bvMetDesignation': bvMetDesignation,
+      'bvApplicantDesignation': bvApplicantDesignation,
+      'bvTenure': bvTenure,
+      'bvIdCard': bvIdCard,
+      'bvTotalEmployee': bvTotalEmployee,
+      'bvSeenEmployee': bvSeenEmployee,
+      'bvNatureOfBusiness': bvNatureOfBusiness,
+      'bvSetupActivity': bvSetupActivity,
+      'bvNameBoardSeen': bvNameBoardSeen,
       'traced': traced,
       'reasonOfUntraced': reasonOfUntraced,
       'requireToTrace': requireToTrace,
@@ -250,7 +328,34 @@ class VerificationCase {
     }
 
     add('Address', address);
-    if (traced == false) {
+    if (visitType == 'business' && traced == true) {
+      add('Company Exist', bvCompanyExists == true ? 'Yes' : 'No');
+      if (bvEntryAllowed != null) {
+        add('Entry Allowed', bvEntryAllowed! ? 'Yes' : 'No');
+      }
+      add('1st Colleague', bvColleague1);
+      add('2nd Colleague', bvColleague2);
+      add('Details Shared by Colleague', bvColleagueDetails);
+      add('Calling Response', callingResponse);
+      add('Met Neighbours', bvMetNeighbours);
+      add('Confirmation about Company', bvCompanyConfirmation);
+      add('Current Company', bvCurrentCompany);
+      add('Total Floor', bvTotalFloor);
+      add('Premises Exist on Floor', bvPremisesFloor);
+      add('Land Area', bvLandArea);
+      add('Locality of Address', bvLocality);
+      add('Met Person', bvMetPerson);
+      add('Met Person Designation', bvMetDesignation);
+      add('Applicant Designation', bvApplicantDesignation);
+      add('Tenure of Working', bvTenure);
+      add('ID Card Shown', bvIdCard);
+      add('Total Employee', bvTotalEmployee);
+      add('Seen Employee', bvSeenEmployee);
+      add('Nature of Business', bvNatureOfBusiness);
+      add('Setup and Activity', bvSetupActivity);
+      add('Name Board', bvNameBoardSeen);
+      add('Comments', bvComments);
+    } else if (traced == false) {
       add('Reason of Untraced', reasonOfUntraced);
       add('Require to Trace', requireToTrace);
       add('Calling Response', callingResponse);

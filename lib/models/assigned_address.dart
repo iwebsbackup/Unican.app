@@ -91,6 +91,13 @@ class AssignedAddress {
 
   bool get isOpen => !isClosed;
 
+  /// Admin tag: 'BV' / 'Business Check' / 'Business Visit' => business flow.
+  /// Everything else (RV, Residence Check, empty) => residence flow.
+  bool get isBusinessVisit {
+    final v = verificationType.toLowerCase().trim();
+    return v == 'bv' || v.contains('business');
+  }
+
   /// NEW = assigned within the last 24 hours. Anything older is OLD.
   /// Returns null when the server sent no assignment/creation date.
   bool? get isNewCase {

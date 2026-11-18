@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../business_visit/business_ui.dart';
+
 class VLabeledField extends StatelessWidget {
   final String label;
   final TextEditingController controller;
@@ -28,6 +30,8 @@ class VLabeledField extends StatelessWidget {
   }
 }
 
+/// Dropdown (same inline UI as the business visit flow). "Any other" is a
+/// plain option here; the screen shows its own "Please specify" field.
 class VDropdown extends StatelessWidget {
   final String label;
   final List<String> options;
@@ -44,39 +48,12 @@ class VDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final selected = options.contains(value) ? value : null;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: DropdownButtonFormField<String>(
-        value: selected,
-        isExpanded: true,
-        decoration: InputDecoration(
-          labelText: label,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 14,
-          ),
-        ),
-        hint: Text(
-          'Select',
-          style: theme.textTheme.bodyLarge?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        items: options
-            .map(
-              (opt) => DropdownMenuItem<String>(
-                value: opt,
-                child: Text(opt, overflow: TextOverflow.ellipsis),
-              ),
-            )
-            .toList(),
-        onChanged: (v) {
-          if (v != null) onChanged(v);
-        },
-      ),
+    return BusinessDropdown(
+      label: label,
+      options: options,
+      value: value,
+      onChanged: onChanged,
+      otherField: false,
     );
   }
 }
@@ -179,15 +156,11 @@ class _OptionButton extends StatelessWidget {
 class VStepScaffold extends StatelessWidget {
   final String title;
   final Widget child;
-  final VoidCallback onNext;
-  final String nextLabel;
 
   const VStepScaffold({
     super.key,
     required this.title,
     required this.child,
-    required this.onNext,
-    this.nextLabel = 'Next',
   });
 
   @override
@@ -210,35 +183,14 @@ class VStepScaffold extends StatelessWidget {
         scrolledUnderElevation: 0,
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                child: child,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton(
-                  onPressed: () {
-                    FocusScope.of(context).unfocus();
-                    onNext();
-                  },
-                  child: Text(
-                    nextLabel,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: theme.colorScheme.onPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              child,
+            ],
+          ),
         ),
       ),
     );
@@ -250,7 +202,7 @@ class VStepScaffold extends StatelessWidget {
 /// "Any other" is selected (falls back to "Any other" while the box is empty).
 /// A saved value that is not one of [options] is restored as "Any other" +
 /// its text, so resumed drafts keep what the user typed.
-class VOtherDropdown extends StatefulWidget {
+class VOtherDropdown extends StatelessWidget {
   final String label;
   final List<String> options;
   final String? value;
@@ -265,101 +217,12 @@ class VOtherDropdown extends StatefulWidget {
   });
 
   @override
-  State<VOtherDropdown> createState() => _VOtherDropdownState();
-}
-
-class _VOtherDropdownState extends State<VOtherDropdown> {
-  static const String _other = 'Any other';
-
-  final TextEditingController _ctrl = TextEditingController();
-  String? _selected;
-
-  @override
-  void initState() {
-    super.initState();
-    final v = widget.value;
-    if (v == null || v.isEmpty) {
-      _selected = null;
-    } else if (widget.options.contains(v)) {
-      _selected = v;
-    } else {
-      _selected = _other;
-      _ctrl.text = v;
-    }
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  bool get _isOther => (_selected ?? '').toLowerCase() == _other.toLowerCase();
-
-  void _emitOther() {
-    final text = _ctrl.text.trim();
-    widget.onChanged(text.isEmpty ? _other : text);
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          DropdownButtonFormField<String>(
-            value: widget.options.contains(_selected) ? _selected : null,
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: widget.label,
-              border:
-                  OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ),
-            ),
-            hint: Text(
-              'Select',
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            items: widget.options
-                .map(
-                  (opt) => DropdownMenuItem<String>(
-                    value: opt,
-                    child: Text(opt, overflow: TextOverflow.ellipsis),
-                  ),
-                )
-                .toList(),
-            onChanged: (v) {
-              if (v == null) return;
-              setState(() => _selected = v);
-              if (_isOther) {
-                _emitOther();
-              } else {
-                widget.onChanged(v);
-              }
-            },
-          ),
-          if (_isOther) ...[
-            const SizedBox(height: 10),
-            TextField(
-              controller: _ctrl,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: 'Please specify',
-                border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              onChanged: (_) => _emitOther(),
-            ),
-          ],
-        ],
-      ),
+    return BusinessDropdown(
+      label: label,
+      options: options,
+      value: value,
+      onChanged: onChanged,
     );
   }
 }

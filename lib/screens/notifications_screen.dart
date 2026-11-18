@@ -4,7 +4,7 @@ import '../models/assigned_address.dart';
 import '../models/staff_notification.dart';
 import '../services/app_settings.dart';
 import '../services/database_service.dart';
-import '../verification/verification_address_screen.dart';
+import '../verification/verification_router.dart';
 import '../widgets/app_top_bar.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -70,7 +70,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => VerificationAddressScreen(assignedAddress: assigned!),
+        builder: (_) => buildVerificationFlow(assigned!),
       ),
     );
   }

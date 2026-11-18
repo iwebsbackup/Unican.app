@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/verification_case.dart';
 import '../services/verification_store.dart';
 import 'verification_widgets.dart';
+import '../widgets/auto_advance.dart';
 import 'verification_confirmed_screen.dart';
 import 'verification_not_confirmed_screen.dart';
 
@@ -18,6 +19,15 @@ class VerificationResidingScreen extends StatefulWidget {
 class _VerificationResidingScreenState
     extends State<VerificationResidingScreen> {
   String? _choice;
+
+  late final AutoAdvance _auto = AutoAdvance(
+    this,
+    isReady: _isComplete,
+    onReady: _next,
+  );
+
+  bool _isComplete() =>
+      _choice != null;
 
   @override
   void initState() {
@@ -58,15 +68,23 @@ class _VerificationResidingScreenState
   }
 
   @override
+  void dispose() {
+    _auto.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return VStepScaffold(
       title: 'Applicant Residing',
-      onNext: _next,
       child: VOptionGroup(
         label: 'Applicant Residing There?',
         options: const ['Yes', 'No'],
         value: _choice,
-        onChanged: (v) => setState(() => _choice = v),
+        onChanged: (v) {
+              setState(() => _choice = v);
+              _auto.poke();
+            },
       ),
     );
   }

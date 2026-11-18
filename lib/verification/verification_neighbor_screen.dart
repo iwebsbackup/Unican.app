@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/verification_case.dart';
 import '../services/verification_store.dart';
 import 'verification_widgets.dart';
+import '../widgets/auto_advance.dart';
 import 'verification_confirmed_screen.dart';
 import 'verification_residing_screen.dart';
 
@@ -21,6 +22,17 @@ class _VerificationNeighborScreenState
   final _n2Ctrl = TextEditingController();
   String? _confirmedChoice;
 
+  late final AutoAdvance _auto = AutoAdvance(
+    this,
+    isReady: _isComplete,
+    onReady: _next,
+  );
+
+  bool _isComplete() =>
+      _n1Ctrl.text.trim().isNotEmpty &&
+      _n2Ctrl.text.trim().isNotEmpty &&
+      _confirmedChoice != null;
+
   @override
   void initState() {
     super.initState();
@@ -30,12 +42,15 @@ class _VerificationNeighborScreenState
     _confirmedChoice = c.neighborConfirmed == null
         ? null
         : (c.neighborConfirmed! ? 'Confirmed' : 'Not confirmed');
+
+    _auto.watch(_n1Ctrl);
+    _auto.watch(_n2Ctrl);
   }
 
   void _next() {
-    if (_confirmedChoice == null) {
+    if (!_isComplete()) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Select confirmed status')),
+        const SnackBar(content: Text('Fill all fields')),
       );
       return;
     }
@@ -59,6 +74,7 @@ class _VerificationNeighborScreenState
 
   @override
   void dispose() {
+    _auto.dispose();
     _n1Ctrl.dispose();
     _n2Ctrl.dispose();
     super.dispose();
@@ -68,7 +84,6 @@ class _VerificationNeighborScreenState
   Widget build(BuildContext context) {
     return VStepScaffold(
       title: 'Neighbour Check',
-      onNext: _next,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -78,7 +93,10 @@ class _VerificationNeighborScreenState
             label: 'Details shared by neighbours about applicant',
             options: const ['Confirmed', 'Not confirmed'],
             value: _confirmedChoice,
-            onChanged: (v) => setState(() => _confirmedChoice = v),
+            onChanged: (v) {
+              setState(() => _confirmedChoice = v);
+              _auto.poke();
+            },
           ),
         ],
       ),

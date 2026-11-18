@@ -10,13 +10,29 @@ import '../services/verification_store.dart';
 import 'geotag/geotag_capture_screen.dart';
 import 'geotag/geotag_data.dart';
 import 'verification_widgets.dart';
+import '../widgets/auto_advance.dart';
 import 'verification_neighbor_screen.dart';
 import 'verification_untraced_screen.dart';
 
 class VerificationMediaScreen extends StatefulWidget {
   final VerificationCase verificationCase;
 
-  const VerificationMediaScreen({super.key, required this.verificationCase});
+  /// Minimum photos needed to continue (default 1).
+  final int minPhotos;
+
+  /// Draft step saved on continue. Used with [onContinue].
+  final int? draftStep;
+
+  /// When set, replaces the default residence navigation on Next.
+  final void Function(BuildContext context)? onContinue;
+
+  const VerificationMediaScreen({
+    super.key,
+    required this.verificationCase,
+    this.minPhotos = 1,
+    this.draftStep,
+    this.onContinue,
+  });
 
   @override
   State<VerificationMediaScreen> createState() =>
@@ -42,10 +58,26 @@ class _VerificationMediaScreenState extends State<VerificationMediaScreen> {
       _case.geoGroups.any((g) => g.hasGeoTag) ||
       (_case.latitude != null && _case.longitude != null);
 
+  late final AutoAdvance _auto = AutoAdvance(
+    this,
+    isReady: () =>
+        !_attaching &&
+        _hasAnyPhoto &&
+        _hasAnyGeoTag &&
+        _case.photoPaths.length >= widget.minPhotos,
+    onReady: _next,
+  );
+
   @override
   void initState() {
     super.initState();
     _case.syncGeoFields();
+  }
+
+  @override
+  void dispose() {
+    _auto.dispose();
+    super.dispose();
   }
 
   GeoPhotoGroup? get _activeGroup {
@@ -160,7 +192,10 @@ class _VerificationMediaScreenState extends State<VerificationMediaScreen> {
         setState(() => _locationError = 'Failed to get location.');
       }
     } finally {
-      if (mounted) setState(() => _attaching = false);
+      if (mounted) {
+        setState(() => _attaching = false);
+        _auto.poke();
+      }
     }
   }
 
@@ -199,7 +234,10 @@ class _VerificationMediaScreenState extends State<VerificationMediaScreen> {
         setState(() => _locationError = 'Failed to get location.');
       }
     } finally {
-      if (mounted) setState(() => _attaching = false);
+      if (mounted) {
+        setState(() => _attaching = false);
+        _auto.poke();
+      }
     }
   }
 
@@ -252,6 +290,21 @@ class _VerificationMediaScreenState extends State<VerificationMediaScreen> {
       return;
     }
 
+    if (_case.photoPaths.length < widget.minPhotos) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Attach at least ${widget.minPhotos} photos'),
+        ),
+      );
+      return;
+    }
+
+    if (widget.onContinue != null) {
+      VerificationStore.instance.saveDraft(_case, widget.draftStep ?? 0);
+      widget.onContinue!(context);
+      return;
+    }
+
     VerificationStore.instance.saveDraft(_case, _case.traced! ? 3 : 7);
 
     Navigator.push(
@@ -270,7 +323,6 @@ class _VerificationMediaScreenState extends State<VerificationMediaScreen> {
 
     return VStepScaffold(
       title: 'Photos',
-      onNext: _next,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

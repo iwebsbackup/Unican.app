@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/verification_case.dart';
 import '../services/verification_store.dart';
 import 'verification_widgets.dart';
+import '../widgets/auto_advance.dart';
 import 'verification_final_screen.dart';
 
 class VerificationConfirmedScreen extends StatefulWidget {
@@ -33,6 +34,31 @@ class _VerificationConfirmedScreenState
   String? _earners;
   final _commentsCtrl = TextEditingController();
 
+  late final AutoAdvance _auto = AutoAdvance(
+    this,
+    isReady: _isComplete,
+    onReady: _next,
+  );
+
+  bool _isComplete() =>
+      _metPersonCtrl.text.trim().isNotEmpty &&
+      _tenureCtrl.text.trim().isNotEmpty &&
+      _landAreaCtrl.text.trim().isNotEmpty &&
+      _commentsCtrl.text.trim().isNotEmpty &&
+      (_ownership != 'Rented' ||
+          (_rentCtrl.text.trim().isNotEmpty &&
+              _landlordCtrl.text.trim().isNotEmpty)) &&
+      isFilled(_relation) &&
+      isFilled(_residenceConfirmation) &&
+      isFilled(_ownership) &&
+      isFilled(_building) &&
+      isFilled(_totalFloors) &&
+      isFilled(_applicantFloor) &&
+      isFilled(_locality) &&
+      isFilled(_document) &&
+      isFilled(_familyMembers) &&
+      isFilled(_earners);
+
   @override
   void initState() {
     super.initState();
@@ -53,11 +79,24 @@ class _VerificationConfirmedScreenState
     _familyMembers = _opt(c.totalFamilyMembers);
     _earners = _opt(c.numberOfEarners);
     _commentsCtrl.text = c.verifierComments;
+
+    _auto.watch(_metPersonCtrl);
+    _auto.watch(_tenureCtrl);
+    _auto.watch(_rentCtrl);
+    _auto.watch(_landlordCtrl);
+    _auto.watch(_landAreaCtrl);
+    _auto.watch(_commentsCtrl);
   }
 
   String? _opt(String value) => value.isEmpty ? null : value;
 
   void _next() {
+    if (!_isComplete()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Fill all fields')),
+      );
+      return;
+    }
     final c = widget.verificationCase;
     c.metPersonName = _metPersonCtrl.text;
     c.relationWithApplicant = _relation ?? '';
@@ -94,6 +133,7 @@ class _VerificationConfirmedScreenState
 
   @override
   void dispose() {
+    _auto.dispose();
     _metPersonCtrl.dispose();
     _tenureCtrl.dispose();
     _rentCtrl.dispose();
@@ -107,7 +147,6 @@ class _VerificationConfirmedScreenState
   Widget build(BuildContext context) {
     return VStepScaffold(
       title: 'Residence Details',
-      onNext: _next,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -125,13 +164,19 @@ class _VerificationConfirmedScreenState
               'Any other',
             ],
             value: _relation,
-            onChanged: (v) => setState(() => _relation = v),
+            onChanged: (v) {
+              setState(() => _relation = v);
+              _auto.poke();
+            },
           ),
           VOtherDropdown(
             label: 'Applicant Residence Confirmation',
             options: const ['Residing here', 'Not residing here', 'Any other'],
             value: _residenceConfirmation,
-            onChanged: (v) => setState(() => _residenceConfirmation = v),
+            onChanged: (v) {
+              setState(() => _residenceConfirmation = v);
+              _auto.poke();
+            },
           ),
           VLabeledField(label: 'Tenure of Residence', controller: _tenureCtrl),
           VOtherDropdown(
@@ -146,7 +191,10 @@ class _VerificationConfirmedScreenState
               'Any other',
             ],
             value: _ownership,
-            onChanged: (v) => setState(() => _ownership = v),
+            onChanged: (v) {
+              setState(() => _ownership = v);
+              _auto.poke();
+            },
           ),
           if (_ownership == 'Rented') ...[
             VLabeledField(label: 'Rent Amount', controller: _rentCtrl),
@@ -163,7 +211,10 @@ class _VerificationConfirmedScreenState
               'Any other',
             ],
             value: _building,
-            onChanged: (v) => setState(() => _building = v),
+            onChanged: (v) {
+              setState(() => _building = v);
+              _auto.poke();
+            },
           ),
           VOtherDropdown(
             label: 'Total Floors',
@@ -176,13 +227,19 @@ class _VerificationConfirmedScreenState
               'Any other',
             ],
             value: _totalFloors,
-            onChanged: (v) => setState(() => _totalFloors = v),
+            onChanged: (v) {
+              setState(() => _totalFloors = v);
+              _auto.poke();
+            },
           ),
           VOtherDropdown(
             label: 'Applicant Residing on Which Floor',
             options: const ['Ground', '1st', '2nd', '3rd', '4th', 'Any other'],
             value: _applicantFloor,
-            onChanged: (v) => setState(() => _applicantFloor = v),
+            onChanged: (v) {
+              setState(() => _applicantFloor = v);
+              _auto.poke();
+            },
           ),
           VLabeledField(label: 'Land Area', controller: _landAreaCtrl),
           VOtherDropdown(
@@ -197,25 +254,37 @@ class _VerificationConfirmedScreenState
               'Any other',
             ],
             value: _locality,
-            onChanged: (v) => setState(() => _locality = v),
+            onChanged: (v) {
+              setState(() => _locality = v);
+              _auto.poke();
+            },
           ),
           VOtherDropdown(
             label: 'Document Shown by Met Person',
             options: const ['PAN card', 'Aadhar card', 'E-bill', 'Any other'],
             value: _document,
-            onChanged: (v) => setState(() => _document = v),
+            onChanged: (v) {
+              setState(() => _document = v);
+              _auto.poke();
+            },
           ),
           VOtherDropdown(
             label: 'Total Family Members',
             options: const ['1', '2', '3', '4', 'Joint family', 'Any other'],
             value: _familyMembers,
-            onChanged: (v) => setState(() => _familyMembers = v),
+            onChanged: (v) {
+              setState(() => _familyMembers = v);
+              _auto.poke();
+            },
           ),
           VOtherDropdown(
             label: 'Number of Earners',
             options: const ['1', '2', '3', '4', 'Any other'],
             value: _earners,
-            onChanged: (v) => setState(() => _earners = v),
+            onChanged: (v) {
+              setState(() => _earners = v);
+              _auto.poke();
+            },
           ),
           VLabeledField(
             label: 'Other Observation / Verifier Comments',

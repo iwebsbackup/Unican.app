@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/assigned_address.dart';
-import '../verification/verification_address_screen.dart';
+import '../verification/verification_router.dart';
 
 class AssignedAddressDetailScreen extends StatelessWidget {
   final AssignedAddress assignedAddress;
@@ -15,9 +15,7 @@ class AssignedAddressDetailScreen extends StatelessWidget {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => VerificationAddressScreen(
-          assignedAddress: assignedAddress,
-        ),
+        builder: (_) => buildVerificationFlow(assignedAddress),
       ),
     );
   }
