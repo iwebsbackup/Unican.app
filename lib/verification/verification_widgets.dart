@@ -6,12 +6,16 @@ class VLabeledField extends StatelessWidget {
   final String label;
   final TextEditingController controller;
   final int maxLines;
+  final Widget? suffixIcon;
+  final String? helperText;
 
   const VLabeledField({
     super.key,
     required this.label,
     required this.controller,
     this.maxLines = 1,
+    this.suffixIcon,
+    this.helperText,
   });
 
   @override
@@ -23,6 +27,8 @@ class VLabeledField extends StatelessWidget {
         maxLines: maxLines,
         decoration: InputDecoration(
           labelText: label,
+          helperText: helperText,
+          suffixIcon: suffixIcon,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),

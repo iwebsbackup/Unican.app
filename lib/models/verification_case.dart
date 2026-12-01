@@ -59,6 +59,8 @@ class VerificationCase {
   // ---- Branch B: Traced — neighbour step ----
   String neighbor1 = '';
   String neighbor2 = '';
+  String neighbor1Address = '';
+  String neighbor2Address = '';
   bool? neighborConfirmed; // true = confirmed, false = not confirmed
 
   // ---- Branch B1: Neighbour confirmed ----
@@ -166,6 +168,8 @@ class VerificationCase {
     c.untracedComments = _asString(map['untracedComments']);
     c.neighbor1 = _asString(map['neighbor1']);
     c.neighbor2 = _asString(map['neighbor2']);
+    c.neighbor1Address = _asString(map['neighbor1Address']);
+    c.neighbor2Address = _asString(map['neighbor2Address']);
     c.neighborConfirmed =
         map['neighborConfirmed'] is bool ? map['neighborConfirmed'] as bool : null;
     c.metPersonName = _asString(map['metPersonName']);
@@ -247,6 +251,8 @@ class VerificationCase {
       'untracedComments': untracedComments,
       'neighbor1': neighbor1,
       'neighbor2': neighbor2,
+      'neighbor1Address': neighbor1Address,
+      'neighbor2Address': neighbor2Address,
       'neighborConfirmed': neighborConfirmed,
       'metPersonName': metPersonName,
       'relationWithApplicant': relationWithApplicant,
@@ -350,7 +356,7 @@ class VerificationCase {
       add('Tenure of Working', bvTenure);
       add('ID Card Shown', bvIdCard);
       add('Total Employee', bvTotalEmployee);
-      add('Seen Employee', bvSeenEmployee);
+      add('Number of Employees Seen', bvSeenEmployee);
       add('Nature of Business', bvNatureOfBusiness);
       add('Setup and Activity', bvSetupActivity);
       add('Name Board', bvNameBoardSeen);
@@ -392,11 +398,20 @@ class VerificationCase {
         }
         add('Verifier Comments', verifierComments);
       }
-      add('1st Neighbour', neighbor1);
-      add('2nd Neighbour', neighbor2);
+      add('1st Neighbour Name', neighbor1);
+      add('1st Neighbour Address', neighbor1Address);
+      add('2nd Neighbour Name', neighbor2);
+      add('2nd Neighbour Address', neighbor2Address);
     }
     add('Geo Tag', geoTagText);
     return items;
+  }
+
+  String get _neighborsText {
+    String one(String name, String addr) =>
+        addr.trim().isEmpty ? name : '$name (residing at $addr)';
+    return '${one(neighbor1, neighbor1Address)} and '
+        '${one(neighbor2, neighbor2Address)}';
   }
 
   String buildConfirmedRemarks() {
@@ -410,7 +425,7 @@ class VerificationCase {
         'area approx. $landArea in $localityOfAddress locality. Document '
         'shown by met person: $documentShown. Total family members: '
         '$totalFamilyMembers, of which $numberOfEarners are earners.\n\n'
-        'Neighbour confirmation: We met with $neighbor1 and $neighbor2, both '
+        'Neighbour confirmation: We met with $_neighborsText, both '
         'confirmed the applicant\'s name and residence.$_mediaSuffix';
   }
 
@@ -420,7 +435,7 @@ class VerificationCase {
         '$residenceConfirmationB2. Building is built from $totalFloorsB2 '
         'and premises exist at $addressFloorB2 with an area approx. '
         '$landAreaB2 in $localityB2 locality.\n\n'
-        'Neighbour confirmation: We met with $neighbor1 and $neighbor2, both '
+        'Neighbour confirmation: We met with $_neighborsText, both '
         'stated they could not confirm the applicant regarding the address.$_mediaSuffix';
   }
 

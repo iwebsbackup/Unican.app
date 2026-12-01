@@ -30,7 +30,7 @@ class _BusinessColleagueConfirmedScreenState
   final _applicantDesigCtrl = TextEditingController();
   final _landCtrl = TextEditingController();
   final _totalEmpCtrl = TextEditingController();
-  final _seenEmpCtrl = TextEditingController();
+  String? _seenEmp;
   final _natureCtrl = TextEditingController();
   final _commentsCtrl = TextEditingController();
   String _tenure = '';
@@ -54,7 +54,7 @@ class _BusinessColleagueConfirmedScreenState
       _tenure.trim().isNotEmpty &&
       _landCtrl.text.trim().isNotEmpty &&
       _totalEmpCtrl.text.trim().isNotEmpty &&
-      _seenEmpCtrl.text.trim().isNotEmpty &&
+      isFilled(_seenEmp) &&
       _natureCtrl.text.trim().isNotEmpty &&
       _commentsCtrl.text.trim().isNotEmpty &&
       isFilled(_totalFloor) &&
@@ -73,7 +73,7 @@ class _BusinessColleagueConfirmedScreenState
     _applicantDesigCtrl.text = c.bvApplicantDesignation;
     _landCtrl.text = c.bvLandArea;
     _totalEmpCtrl.text = c.bvTotalEmployee;
-    _seenEmpCtrl.text = c.bvSeenEmployee;
+    _seenEmp = _opt(c.bvSeenEmployee);
     _natureCtrl.text = c.bvNatureOfBusiness;
     _commentsCtrl.text = c.bvComments;
     _tenure = c.bvTenure;
@@ -89,7 +89,6 @@ class _BusinessColleagueConfirmedScreenState
     _auto.watch(_applicantDesigCtrl);
     _auto.watch(_landCtrl);
     _auto.watch(_totalEmpCtrl);
-    _auto.watch(_seenEmpCtrl);
     _auto.watch(_natureCtrl);
     _auto.watch(_commentsCtrl);
   }
@@ -119,7 +118,7 @@ class _BusinessColleagueConfirmedScreenState
     c.bvLocality = _locality ?? '';
     c.bvIdCard = _idCard ?? '';
     c.bvTotalEmployee = _totalEmpCtrl.text.trim();
-    c.bvSeenEmployee = _seenEmpCtrl.text.trim();
+    c.bvSeenEmployee = _seenEmp ?? '';
     c.bvNatureOfBusiness = _natureCtrl.text.trim();
     c.bvSetupActivity = _setup ?? '';
     c.bvNameBoardSeen = _nameBoard ?? '';
@@ -148,7 +147,6 @@ class _BusinessColleagueConfirmedScreenState
     _applicantDesigCtrl.dispose();
     _landCtrl.dispose();
     _totalEmpCtrl.dispose();
-    _seenEmpCtrl.dispose();
     _natureCtrl.dispose();
     _commentsCtrl.dispose();
     super.dispose();
@@ -262,10 +260,15 @@ class _BusinessColleagueConfirmedScreenState
                 icon: Icons.groups_rounded,
                 controller: _totalEmpCtrl,
               ),
-              BusinessTextField(
-                label: 'Seen Employee',
+              BusinessDropdown(
+                label: 'Number of Employees Seen',
                 icon: Icons.visibility_rounded,
-                controller: _seenEmpCtrl,
+                options: BusinessOptions.employeesSeen,
+                value: _seenEmp,
+                onChanged: (v) {
+                  setState(() => _seenEmp = v);
+                  _auto.poke();
+                },
               ),
               BusinessDropdown(
                 label: 'Setup and Activity',

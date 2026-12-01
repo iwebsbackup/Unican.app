@@ -44,6 +44,15 @@ class BusinessOptions {
     'Any other',
   ];
 
+  static const employeesSeen = [
+    'Self / None seen',
+    '1 to 2',
+    '3 to 5',
+    '6 to 10',
+    '10+',
+    'Any other',
+  ];
+
   static const setupActivity = ['Average', 'Good', 'Low', 'Temporary'];
 
   static const nameBoard = [

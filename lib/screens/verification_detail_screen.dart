@@ -101,13 +101,17 @@ class VerificationDetailScreen extends StatelessWidget {
               ),
             if (c.neighbor1.isNotEmpty ||
                 c.neighbor2.isNotEmpty ||
+                c.neighbor1Address.isNotEmpty ||
+                c.neighbor2Address.isNotEmpty ||
                 c.neighborConfirmed != null)
               _Section(
                 title: 'Neighbour Check',
                 icon: Icons.people_alt_outlined,
                 entries: [
-                  ('1st Neighbour', c.neighbor1),
-                  ('2nd Neighbour', c.neighbor2),
+                  ('1st Neighbour Name', c.neighbor1),
+                  ('1st Neighbour Address', c.neighbor1Address),
+                  ('2nd Neighbour Name', c.neighbor2),
+                  ('2nd Neighbour Address', c.neighbor2Address),
                   ('Neighbours Confirmed', _yesNo(c.neighborConfirmed)),
                 ],
               ),

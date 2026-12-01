@@ -20,6 +20,8 @@ class _VerificationNeighborScreenState
     extends State<VerificationNeighborScreen> {
   final _n1Ctrl = TextEditingController();
   final _n2Ctrl = TextEditingController();
+  final _a1Ctrl = TextEditingController();
+  final _a2Ctrl = TextEditingController();
   String? _confirmedChoice;
 
   late final AutoAdvance _auto = AutoAdvance(
@@ -30,7 +32,9 @@ class _VerificationNeighborScreenState
 
   bool _isComplete() =>
       _n1Ctrl.text.trim().isNotEmpty &&
+      _a1Ctrl.text.trim().isNotEmpty &&
       _n2Ctrl.text.trim().isNotEmpty &&
+      _a2Ctrl.text.trim().isNotEmpty &&
       _confirmedChoice != null;
 
   @override
@@ -39,12 +43,16 @@ class _VerificationNeighborScreenState
     final c = widget.verificationCase;
     _n1Ctrl.text = c.neighbor1;
     _n2Ctrl.text = c.neighbor2;
+    _a1Ctrl.text = c.neighbor1Address;
+    _a2Ctrl.text = c.neighbor2Address;
     _confirmedChoice = c.neighborConfirmed == null
         ? null
         : (c.neighborConfirmed! ? 'Confirmed' : 'Not confirmed');
 
     _auto.watch(_n1Ctrl);
+    _auto.watch(_a1Ctrl);
     _auto.watch(_n2Ctrl);
+    _auto.watch(_a2Ctrl);
   }
 
   void _next() {
@@ -56,8 +64,10 @@ class _VerificationNeighborScreenState
     }
 
     final c = widget.verificationCase;
-    c.neighbor1 = _n1Ctrl.text;
-    c.neighbor2 = _n2Ctrl.text;
+    c.neighbor1 = _n1Ctrl.text.trim();
+    c.neighbor1Address = _a1Ctrl.text.trim();
+    c.neighbor2 = _n2Ctrl.text.trim();
+    c.neighbor2Address = _a2Ctrl.text.trim();
     c.neighborConfirmed = _confirmedChoice == 'Confirmed';
 
     VerificationStore.instance.saveDraft(c, c.neighborConfirmed! ? 4 : 5);
@@ -77,6 +87,8 @@ class _VerificationNeighborScreenState
     _auto.dispose();
     _n1Ctrl.dispose();
     _n2Ctrl.dispose();
+    _a1Ctrl.dispose();
+    _a2Ctrl.dispose();
     super.dispose();
   }
 
@@ -87,8 +99,18 @@ class _VerificationNeighborScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          VLabeledField(label: '1st Neighbour Name & Address', controller: _n1Ctrl),
-          VLabeledField(label: '2nd Neighbour Name & Address', controller: _n2Ctrl),
+          VLabeledField(label: '1st Neighbour Name', controller: _n1Ctrl),
+          VLabeledField(
+            label: '1st Neighbour Address',
+            controller: _a1Ctrl,
+            maxLines: 2,
+          ),
+          VLabeledField(label: '2nd Neighbour Name', controller: _n2Ctrl),
+          VLabeledField(
+            label: '2nd Neighbour Address',
+            controller: _a2Ctrl,
+            maxLines: 2,
+          ),
           VOptionGroup(
             label: 'Details shared by neighbours about applicant',
             options: const ['Confirmed', 'Not confirmed'],
